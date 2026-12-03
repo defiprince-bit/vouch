@@ -32,14 +32,25 @@ export function parseRelays(list: string | undefined): string[] {
 }
 
 export const TAMBAT_RELAYS = parseRelays(process.env.NEXT_PUBLIC_TAMBAT_RELAYS);
+/** How the text names the relays a visitor's browser connects to: the defaults, or the ones this deployment set. */
+export function relaysText(relays: readonly string[]): string {
+  return relays.join() === DEFAULT_TAMBAT_RELAYS.join() ? 'the default public Nostr relays' : 'the Nostr relays this site is set to use';
+}
+export const TAMBAT_RELAYS_TEXT = relaysText(TAMBAT_RELAYS);
 
 export const DEFAULT_TAMBAT_URL = 'https://tambat.sasateguh.com';
 
-/** An https:// URL with no trailing slash; anything else (including http or javascript) is the default. */
+/**
+ * The origin and path of a URL written with `https://`, rebuilt from the parsed URL (never the raw value), with no trailing
+ * slash. Anything else is the default: another scheme (http, javascript), a query, fragment or credentials (the look-up
+ * link adds its own query), or a value that doesn't start with `https://`, such as `https:tambat.example`, which the parser
+ * accepts but is most likely a typo.
+ */
 export function parseTambatUrl(raw: string | undefined): string {
-  const s = (raw ?? '').trim().replace(/\/+$/, '');
+  const s = (raw ?? '').trim();
   try {
-    if (s && new URL(s).protocol === 'https:') return s;
+    const u = new URL(s);
+    if (/^https:\/\//i.test(s) && !u.search && !u.hash && !u.username && !u.password) return `${u.origin}${u.pathname}`.replace(/\/+$/, '');
   } catch {
     /* not a URL */
   }
@@ -47,5 +58,7 @@ export function parseTambatUrl(raw: string | undefined): string {
 }
 
 export const TAMBAT_URL = parseTambatUrl(process.env.NEXT_PUBLIC_TAMBAT_URL);
+/** The host badges link to, for text that names it (TAMBAT_URL is always a valid https:// URL). */
+export const TAMBAT_HOST = new URL(TAMBAT_URL).host;
 /** Tambat's look-up page for an npub or address: every check, step by step. */
 export const tambatLookupUrl = (q: string) => `${TAMBAT_URL}/lookup?q=${encodeURIComponent(q)}`;
